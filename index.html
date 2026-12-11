@@ -1,0 +1,971 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080a10">
+<title>Obour STEM Hack Club | Build Beyond</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg:#080a10;
+  --surface:#10141e;
+  --surface2:#151b27;
+  --red:#ec3750;
+  --cyan:#00f5d4;
+  --white:#f7f9fc;
+  --muted:#8993a6;
+  --line:rgba(255,255,255,.09);
+  --gold:#e9c477;
+  --font:'Space Grotesk',sans-serif;
+  --mono:'Fira Code',monospace;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:Inter,sans-serif;
+  overflow-x:hidden;
+}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+::selection{background:var(--red);color:white}
+
+#canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  opacity:.8;
+}
+.noise{
+  position:fixed;inset:0;pointer-events:none;z-index:100;
+  opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.container{width:min(1160px,calc(100% - 44px));margin:auto}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.accent{color:var(--red)}
+.cyan{color:var(--cyan)}
+
+nav{
+  position:fixed;top:0;left:0;width:100%;height:76px;
+  z-index:50;
+  display:flex;align-items:center;
+  background:rgba(8,10,16,.7);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid transparent;
+  transition:.3s;
+}
+nav.scrolled{border-color:var(--line);background:rgba(8,10,16,.95)}
+.nav-inner{display:flex;justify-content:space-between;align-items:center}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:40px;height:40px;
+  display:grid;place-items:center;
+  background:linear-gradient(140deg,var(--red),#9e173b);
+  border-radius:12px;
+  font:700 19px var(--font);
+  box-shadow:0 0 30px #ec375044;
+}
+.logo-name{font:700 14px var(--font);letter-spacing:.3px}
+.logo-sub{display:block;font:9px var(--mono);color:var(--muted);letter-spacing:1.5px;margin-top:3px}
+.nav-links{display:flex;align-items:center;gap:26px}
+.nav-links a{font-size:11px;color:#a9b1c0;transition:.2s}
+.nav-links a:hover{color:var(--cyan)}
+.nav-cta,.btn{
+  border:1px solid #ec375077;
+  background:linear-gradient(135deg,#ec3750,#bc1d43);
+  color:white;padding:13px 19px;
+  border-radius:10px;font-size:11px;font-weight:800;
+  transition:.25s;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+}
+.btn:hover,.nav-cta:hover{transform:translateY(-3px);box-shadow:0 10px 30px #ec375044}
+.btn-outline{background:#ffffff06;border:1px solid var(--line);box-shadow:none}
+.btn-cyan{background:#00f5d410;color:var(--cyan);border-color:#00f5d455;box-shadow:none}
+.menu-btn{display:none;background:none;border:0;color:white;font-size:23px}
+
+.hero{
+  min-height:850px;
+  display:flex;align-items:center;
+  position:relative;overflow:hidden;
+  padding:150px 0 100px;
+}
+.hero:before{
+  content:"";position:absolute;
+  width:700px;height:700px;
+  right:-250px;top:30px;
+  background:radial-gradient(circle,#ec375020,transparent 70%);
+}
+.hero:after{
+  content:"";position:absolute;
+  width:600px;height:600px;
+  left:-300px;bottom:-350px;
+  background:radial-gradient(circle,#00f5d410,transparent 70%);
+}
+.grid-overlay{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(#ffffff06 1px,transparent 1px),
+    linear-gradient(90deg,#ffffff06 1px,transparent 1px);
+  background-size:55px 55px;
+  mask-image:linear-gradient(to bottom,black,transparent);
+}
+.hero-content{position:relative;z-index:2}
+.status{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:9px 13px;
+  border:1px solid #00f5d433;
+  background:#00f5d408;
+  border-radius:50px;
+  font:10px var(--mono);color:var(--cyan);
+  letter-spacing:1px;
+}
+.status-dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 12px var(--cyan);
+  animation:pulse 1.5s infinite;
+}
+@keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+
+.hero h1{
+  font:700 clamp(50px,8vw,100px)/.99 var(--font);
+  letter-spacing:-5px;
+  max-width:950px;
+  margin:35px 0 25px;
+}
+.hero h1 span{
+  background:linear-gradient(100deg,#fff 5%,#b6c1d1 50%,var(--cyan));
+  color:transparent;background-clip:text;
+}
+.hero h1 .red-text{
+  background:linear-gradient(90deg,var(--red),#ff8593);
+  color:transparent;background-clip:text;
+}
+.cursor{color:var(--red);animation:pulse .8s infinite}
+.hero-description{
+  color:#a0aabb;max-width:650px;
+  font-size:15px;line-height:1.9;
+}
+.hero-buttons{display:flex;gap:12px;flex-wrap:wrap;margin:35px 0 65px}
+.hero-bottom{
+  display:flex;gap:60px;flex-wrap:wrap;
+  border-top:1px solid var(--line);padding-top:25px;
+  max-width:760px;
+}
+.hero-stat strong{font:700 26px var(--font);display:block}
+.hero-stat small{font:9px var(--mono);color:var(--muted);letter-spacing:1px}
+.hero-index{
+  position:absolute;right:0;bottom:25px;
+  font:10px var(--mono);color:#596273;letter-spacing:2px;
+}
+.section{padding:110px 0;position:relative}
+.section-kicker{
+  color:var(--red);font:10px var(--mono);
+  letter-spacing:2px;margin-bottom:15px;
+}
+.section-title{
+  font:700 clamp(34px,5vw,56px)/1.08 var(--font);
+  letter-spacing:-2px;
+}
+.section-title span{color:var(--cyan)}
+.section-desc{
+  color:var(--muted);font-size:13px;line-height:1.9;
+  max-width:470px;
+}
+.section-head{
+  display:flex;justify-content:space-between;
+  align-items:end;gap:30px;margin-bottom:45px;
+}
+.glass{
+  background:linear-gradient(145deg,#171c28eF,#10141eeF);
+  border:1px solid var(--line);
+  border-radius:20px;
+  position:relative;overflow:hidden;
+  transition:.3s;
+}
+.glass:after{
+  content:"";position:absolute;inset:0;
+  pointer-events:none;
+  background:linear-gradient(120deg,#ffffff08,transparent 35%);
+}
+.glass:hover{border-color:#ffffff25;transform:translateY(-3px)}
+/* TERMINAL */
+.terminal-grid{display:grid;grid-template-columns:.85fr 1.15fr;gap:18px}
+.terminal-info{padding:35px}
+.terminal-info h3{font:600 28px var(--font);margin:20px 0 14px}
+.terminal-info p{color:var(--muted);font-size:12px;line-height:1.9}
+.commands{display:flex;flex-wrap:wrap;gap:8px;margin-top:27px}
+.command{
+  padding:10px 12px;border-radius:8px;
+  background:#090c13;border:1px solid var(--line);
+  color:#c5cedc;font:10px var(--mono);
+  transition:.2s;
+}
+.command:hover,.command.active{color:var(--cyan);border-color:#00f5d466}
+.terminal-window{
+  background:#080a10;border:1px solid #ffffff18;
+  border-radius:16px;margin:15px;overflow:hidden;
+}
+.terminal-bar{
+  display:flex;align-items:center;gap:7px;
+  padding:14px;border-bottom:1px solid #ffffff12;
+  color:#727d90;font:10px var(--mono);
+}
+.t-dot{width:9px;height:9px;border-radius:50%;background:#ff5f57}
+.t-dot:nth-child(2){background:#febc2e}
+.t-dot:nth-child(3){background:#28c840}
+.terminal-body{
+  padding:22px;font:11px/2 var(--mono);
+  color:#b8c1d0;min-height:320px;white-space:pre-wrap;
+}
+.terminal-body .prompt{color:var(--cyan)}
+.terminal-body .success{color:#75e5a0}
+.terminal-body .danger{color:#ff7589}
+/* ROADMAP */
+.roadmap-filters{display:flex;gap:8px;flex-wrap:wrap}
+.filter{
+  background:transparent;border:1px solid var(--line);
+  color:#9da6b7;padding:9px 14px;
+  border-radius:30px;font-size:10px;
+}
+.filter.active{background:#ec375018;border-color:#ec375077;color:white}
+.timeline{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.milestone{padding:25px;min-height:225px;cursor:pointer}
+.milestone.active{border-color:#00f5d477;background:linear-gradient(145deg,#14232a,#111620)}
+.milestone-top{display:flex;justify-content:space-between;margin-bottom:30px}
+.milestone-date{font:11px var(--mono);color:var(--cyan)}
+.milestone-number{font:10px var(--mono);color:#657084}
+.milestone h3{font:600 19px var(--font);margin-bottom:10px}
+.milestone p{font-size:11px;line-height:1.8;color:var(--muted)}
+.milestone-tag{
+  display:inline-block;margin-top:17px;
+  color:#ff8c9a;background:#ec375013;
+  padding:6px 9px;border-radius:5px;
+  font:9px var(--mono);
+}
+.milestone-detail{
+  padding:22px;margin-top:15px;
+  display:flex;align-items:center;gap:18px;
+  border-color:#00f5d433;
+}
+.detail-symbol{
+  width:45px;height:45px;border-radius:13px;
+  background:#00f5d412;color:var(--cyan);
+  display:grid;place-items:center;font-size:21px;flex:none;
+}
+.milestone-detail strong{font:600 14px var(--font)}
+.milestone-detail p{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.8}
+/* PERKS */
+.explorer{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.explorer-box{padding:30px}
+.field-label{display:block;color:#a2adbf;font:10px var(--mono);letter-spacing:1px;margin-bottom:13px}
+.project-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.project-option{
+  padding:16px;background:#0b0e16;border:1px solid var(--line);
+  color:#d2d8e2;border-radius:12px;text-align:left;
+  font-size:11px;transition:.2s;
+}
+.project-option span{font-size:20px;display:block;margin-bottom:10px}
+.project-option.active{border-color:#ec3750aa;background:#ec375012}
+.range-heading{display:flex;justify-content:space-between;margin:30px 0 12px}
+.range-heading strong{font:600 18px var(--mono);color:var(--cyan)}
+input[type=range]{width:100%;accent-color:var(--red)}
+.range-labels{display:flex;justify-content:space-between;font:9px var(--mono);color:#697487}
+.output-box{
+  background:radial-gradient(circle at 100% 0,#00f5d410,transparent 45%),#121823;
+}
+.output-box h3{font:600 26px var(--font);margin:15px 0 8px}
+.output-box>p{font-size:11px;line-height:1.8;color:var(--muted)}
+.reward-list{margin-top:23px;display:grid;gap:9px}
+.reward{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 0;border-bottom:1px solid #ffffff0b;
+}
+.reward-icon{
+  width:35px;height:35px;border-radius:10px;
+  background:#00f5d411;display:grid;place-items:center;
+}
+.reward strong{font-size:11px;display:block}
+.reward small{font-size:9px;color:var(--muted)}
+/* TEAM */
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.member{padding:26px;min-height:205px}
+.avatar{
+  width:48px;height:48px;border-radius:15px;
+  background:linear-gradient(135deg,#ec375044,#00f5d422);
+  border:1px solid #ffffff18;
+  display:grid;place-items:center;
+  color:var(--cyan);font:600 14px var(--mono);
+  margin-bottom:25px;
+}
+.member-role{font:10px var(--mono);color:var(--red);letter-spacing:1px;margin-bottom:10px}
+.member h3{font:600 19px var(--font);margin-bottom:6px}
+.member p{font-size:10px;color:var(--muted)}
+.open-role{border-style:dashed;background:#10141c}
+.open-role button{margin-top:22px;background:none;border:0;color:var(--cyan);font-size:11px;font-weight:700}
+/* CHALLENGE */
+.challenge{
+  padding:40px;display:grid;grid-template-columns:1fr 1fr;
+  gap:30px;align-items:center;
+  background:radial-gradient(circle at 100% 0,#ec375020,transparent 45%),#141823;
+}
+.challenge h3{font:600 32px var(--font);margin:15px 0}
+.challenge p{font-size:12px;line-height:1.9;color:var(--muted)}
+.puzzle{
+  background:#090c13;border:1px solid #ffffff15;
+  padding:23px;border-radius:15px;
+}
+.binary{font:600 15px var(--mono);color:var(--cyan);letter-spacing:2px;margin:20px 0}
+.input-row{display:flex;gap:8px}
+.input-row input{
+  min-width:0;flex:1;padding:12px;
+  background:#111620;border:1px solid var(--line);
+  color:white;border-radius:8px;outline:none;
+}
+.feedback{font:10px var(--mono);color:var(--muted);margin-top:12px;min-height:17px}
+/* FOOTER */
+footer{padding:45px 0;border-top:1px solid var(--line)}
+.footer-row{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.footer-brand{font:700 17px var(--font)}
+.footer-meta{font:9px var(--mono);color:var(--muted);margin-top:9px}
+.social-link{color:var(--cyan);font-size:11px}
+/* MODALS */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:80;
+  background:#000c;backdrop-filter:blur(12px);
+  align-items:center;justify-content:center;padding:18px;
+}
+.modal-overlay.show{display:flex}
+.modal{
+  width:min(470px,100%);padding:30px;
+  background:#141925;border:1px solid #ffffff20;
+  border-radius:20px;position:relative;
+}
+.modal h3{font:600 26px var(--font);margin:12px 0}
+.modal p{font-size:11px;color:var(--muted);line-height:1.8}
+.close-modal{position:absolute;right:17px;top:15px;background:none;border:0;color:white;font-size:23px}
+.form-group{margin-top:14px}
+.form-group label{font:10px var(--mono);color:#9da7b8}
+.form-group input,.form-group select,.form-group textarea{
+  width:100%;margin-top:8px;padding:12px;
+  background:#0b0e16;border:1px solid var(--line);
+  border-radius:8px;color:white;outline:none;
+}
+.form-group textarea{resize:vertical;min-height:75px}
+.modal .btn{width:100%;margin-top:20px}
+.pass{
+  display:none;text-align:center;
+  padding:25px;margin-top:18px;
+  border:1px solid #e9c47777;border-radius:15px;
+  background:linear-gradient(145deg,#282317,#10151f);
+}
+.pass.show{display:block}
+.pass .seal{font-size:35px;color:var(--gold)}
+.pass h4{color:var(--gold);font:700 21px var(--font);margin:12px 0}
+.pass strong{font:12px var(--mono)}
+.pass small{display:block;color:#b5a98c;font:9px var(--mono);margin-top:14px;letter-spacing:1px}
+.toast{
+  position:fixed;z-index:100;bottom:20px;left:50%;
+  transform:translate(-50%,30px);opacity:0;
+  background:#17212b;border:1px solid #00f5d455;
+  padding:13px 18px;border-radius:10px;
+  color:white;font:10px var(--mono);transition:.3s;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.reveal{opacity:0;transform:translateY(25px);transition:.7s}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+@media(max-width:850px){
+ .nav-links{display:none;position:absolute;top:76px;left:0;right:0;
+ background:#0b0e16;padding:25px;flex-direction:column;align-items:start}
+ .nav-links.open{display:flex}
+ .menu-btn{display:block}
+ .nav-cta{display:none}
+ .terminal-grid,.explorer,.challenge{grid-template-columns:1fr}
+ .timeline{grid-template-columns:repeat(2,1fr)}
+ .team-grid{grid-template-columns:repeat(2,1fr)}
+ .section-head{align-items:start;flex-direction:column}
+}
+@media(max-width:560px){
+ .container{width:calc(100% - 30px)}
+ .hero{min-height:760px}
+ .hero h1{font-size:53px;letter-spacing:-3px}
+ .hero-description{font-size:13px}
+ .hero-bottom{gap:24px}
+ .timeline,.team-grid{grid-template-columns:1fr}
+ .milestone{min-height:180px}
+ .challenge{padding:24px}
+ .explorer-box{padding:22px}
+ .terminal-info{padding:23px}
+ .project-options{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+
+<body>
+<div class="noise"></div>
+
+<nav id="navbar">
+<div class="container nav-inner">
+<a href="#home" class="logo">
+ <div class="logo-icon">H</div>
+ <div><div class="logo-name">OBOUR STEM HACK CLUB</div>
+ <span class="logo-sub">BUILD BEYOND LIMITS</span></div>
+</a>
+<div class="nav-links" id="navLinks">
+ <a href="#about">THE CLUB</a>
+ <a href="#roadmap">ROADMAP</a>
+ <a href="#explorer">OPPORTUNITIES</a>
+ <a href="#team">THE TEAM</a>
+ <a href="#challenge">HACK THE GATE</a>
+</div>
+<a class="nav-cta" href="#about">ENTER THE CLUB ↗</a>
+<button class="menu-btn" id="menuBtn">☰</button>
+</div>
+</nav>
+
+<main>
+<!-- HERO -->
+<section class="hero" id="home">
+<canvas id="canvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="container hero-content">
+<div class="status"><span class="status-dot"></span> NEW CHAPTER · OBOUR STEM · EGYPT</div>
+<h1>
+ WE DON'T JUST<br>
+ <span>LEARN CODE.</span><br>
+ WE <span class="red-text">SHIP</span><br>
+ <span id="typed"></span><i class="cursor">_</i>
+</h1>
+<p class="hero-description">
+ Welcome to Obour STEM Hack Club — a student-powered maker community
+ where ideas become real software, custom hardware, creative experiments,
+ and projects that reach beyond the classroom.
+</p>
+<div class="hero-buttons">
+ <a href="#about" class="btn">JOIN THE MOVEMENT ↗</a>
+ <a href="#roadmap" class="btn btn-outline">EXPLORE THE ROADMAP ↓</a>
+</div>
+<div class="hero-bottom">
+ <div class="hero-stat"><strong>06</strong><small>SEASON MILESTONES</small></div>
+ <div class="hero-stat"><strong>∞</strong><small>IDEAS TO BUILD</small></div>
+ <div class="hero-stat"><strong>01</strong><small>MAKER COMMUNITY</small></div>
+</div>
+</div>
+<div class="hero-index">01 — 06 / THE BEGINNING</div>
+</section>
+
+<!-- ABOUT / TERMINAL -->
+<section class="section" id="about">
+<div class="container">
+<div class="section-head reveal">
+<div><div class="section-kicker">01 / THE CLUB</div>
+<h2 class="section-title">Curiosity is the start.<br><span>Building is the answer.</span></h2></div>
+<p class="section-desc">
+ Hack Club is a global community centered on learning by making.
+ Our Obour chapter brings that spirit to STEM students:
+ experiment, collaborate, document, and ship projects.
+</p>
+</div>
+
+<div class="terminal-grid reveal">
+<div class="glass terminal-info">
+<div class="section-kicker">SYSTEM / ORIENTATION</div>
+<h3>Welcome to the<br>maker terminal.</h3>
+<p>
+No gatekeeping. No need to arrive as an expert.
+Start with an idea, learn the tools, build something,
+and share your progress with the community.
+</p>
+<div class="commands">
+<button class="command active" data-cmd="whoami">whoami</button>
+<button class="command" data-cmd="perks --grants">perks --grants</button>
+<button class="command" data-cmd="ship --rewards">ship --rewards</button>
+<button class="command" data-cmd="join --obour">join --obour</button>
+</div>
+</div>
+<div class="terminal-window">
+<div class="terminal-bar">
+ <span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span>
+ <span style="margin-left:auto">obour@hackclub ~ zsh</span>
+</div>
+<div class="terminal-body" id="terminalOutput">
+<span class="prompt">obour@hackclub:~$</span> whoami
+
+<span class="success">OBOUR STEM HACK CLUB</span>
+A student-powered community for builders.
+
+Learn by making. Build by experimenting.
+Share what you create. Help others do the same.
+
+<span class="prompt">obour@hackclub:~$</span> <span class="cyan">_</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ROADMAP -->
+<section class="section" id="roadmap">
+<div class="container">
+<div class="section-head reveal">
+<div><div class="section-kicker">02 / SEASON 01 · DEC 2026 — MAY 2027</div>
+<h2 class="section-title">The build season.<br><span>Six chapters. One vision.</span></h2></div>
+<div class="roadmap-filters">
+<button class="filter active" data-filter="all">ALL</button>
+<button class="filter" data-filter="build">BUILD</button>
+<button class="filter" data-filter="community">COMMUNITY</button>
+<button class="filter" data-filter="showcase">SHOWCASE</button>
+</div>
+</div>
+
+<div class="timeline reveal" id="timeline">
+<article class="glass milestone active" data-type="community" data-index="0">
+<div class="milestone-top"><span class="milestone-date">DEC · 2026</span><span class="milestone-number">01 / 06</span></div>
+<h3>Official Launch</h3>
+<p>Meet the crew, discover the maker mindset, and start with a Boba Drops mini-hackathon.</p>
+<span class="milestone-tag">LAUNCH · BOBA DROPS</span>
+</article>
+<article class="glass milestone" data-type="build" data-index="1">
+<div class="milestone-top"><span class="milestone-date">JAN · 2027</span><span class="milestone-number">02 / 06</span></div>
+<h3>Hardware & AI Sprints</h3>
+<p>PCB design and fabrication exploration through Fabricate, plus AI build sprints through Haggle.</p>
+<span class="milestone-tag">FABRICATE · HAGGLE</span>
+</article>
+<article class="glass milestone" data-type="community" data-index="2">
+<div class="milestone-top"><span class="milestone-date">FEB · 2027</span><span class="milestone-number">03 / 06</span></div>
+<h3>Global Connections</h3>
+<p>International unboxing day and preparation for global fellowship opportunities.</p>
+<span class="milestone-tag">MOLTEN · CROSSROADS</span>
+</article>
+<article class="glass milestone" data-type="build" data-index="3">
+<div class="milestone-top"><span class="milestone-date">MAR · 2027</span><span class="milestone-number">04 / 06</span></div>
+<h3>Smart Campus</h3>
+<p>Explore IoT systems and prototype capstone technologies for real campus needs.</p>
+<span class="milestone-tag">IOT · CAPSTONE</span>
+</article>
+<article class="glass milestone" data-type="community" data-index="4">
+<div class="milestone-top"><span class="milestone-date">APR · 2027</span><span class="milestone-number">05 / 06</span></div>
+<h3>Obour Local Hackathon</h3>
+<p>Bring teams together to solve challenges, collaborate, and build working demos.</p>
+<span class="milestone-tag">LOCAL HACKATHON</span>
+</article>
+<article class="glass milestone" data-type="showcase" data-index="5">
+<div class="milestone-top"><span class="milestone-date">MAY · 2027</span><span class="milestone-number">06 / 06</span></div>
+<h3>Grand Demo Day</h3>
+<p>Present prototypes, share discoveries, and exhibit the season's projects.</p>
+<span class="milestone-tag">DEMO · EXHIBITION</span>
+</article>
+</div>
+<div class="glass milestone-detail reveal" id="milestoneDetail">
+<div class="detail-symbol">✦</div>
+<div><strong>DECEMBER 2026 — OFFICIAL LAUNCH</strong>
+<p>Open the doors, introduce the community, and kick off with a Boba Drops mini-hackathon. First commits, first collaborators, first shipped ideas.</p></div>
+</div>
+</div>
+</section>
+
+<!-- EXPLORER -->
+<section class="section" id="explorer">
+<div class="container">
+<div class="section-head reveal">
+<div><div class="section-kicker">03 / PROJECT EXPLORER</div>
+<h2 class="section-title">Your idea.<br><span>Your build path.</span></h2></div>
+<p class="section-desc">
+Choose a project and explore possible learning outcomes and support pathways.
+Program rewards are illustrative, not guaranteed; eligibility depends on each program.
+</p>
+</div>
+
+<div class="explorer reveal">
+<div class="glass explorer-box">
+<label class="field-label">01 — SELECT YOUR BUILD</label>
+<div class="project-options">
+<button class="project-option active" data-project="website"><span>⌘</span>Personal Website</button>
+<button class="project-option" data-project="pcb"><span>▦</span>Custom PCB</button>
+<button class="project-option" data-project="game"><span>◈</span>Retro Lua Game</button>
+<button class="project-option" data-project="ai"><span>✳</span>AI Bot</button>
+</div>
+<div class="range-heading">
+<label class="field-label">02 — TIME INVESTED</label>
+<strong><span id="hoursDisplay">12</span> H</strong>
+</div>
+<input type="range" id="hours" min="1" max="60" value="12">
+<div class="range-labels"><span>01 HOUR</span><span>30 HOURS</span><span>60 HOURS</span></div>
+</div>
+
+<div class="glass explorer-box output-box">
+<div class="section-kicker">YOUR PROJECT PROFILE</div>
+<h3 id="projectTitle">Web Creator</h3>
+<p id="projectDescription">Turn your portfolio into a living record of what you can make.</p>
+<div class="reward-list" id="rewardList"></div>
+<p style="font-size:9px;margin-top:20px;color:#687487">
+Illustrative pathways only. No reward or grant is guaranteed.
+Check the relevant official program rules.
+</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- TEAM -->
+<section class="section" id="team">
+<div class="container">
+<div class="section-head reveal">
+<div><div class="section-kicker">04 / THE PEOPLE</div>
+<h2 class="section-title">Meet the people<br><span>building the movement.</span></h2></div>
+<p class="section-desc">
+A community is built by the people who show up, teach each other,
+share knowledge, and make room for new ideas.
+</p>
+</div>
+<div class="team-grid reveal">
+<div class="glass member"><div class="avatar">MN</div><div class="member-role">PRESIDENT</div><h3>Mai Nasr</h3><p>Club leadership · Community direction</p></div>
+<div class="glass member"><div class="avatar">AM</div><div class="member-role">VICE-PRESIDENT</div><h3>Adham Mohamed</h3><p>Operations · Member experience</p></div>
+<div class="glass member"><div class="avatar">FY</div><div class="member-role">CLUB SUPERVISOR</div><h3>Mr. Faysal</h3><p>School supervision · Guidance</p></div>
+
+<div class="glass member open-role"><div class="avatar">⌘</div><div class="member-role">OPEN POSITION</div><h3>Tech Leads</h3><p>Help members turn ideas into working projects.</p><button class="apply-btn" data-role="Tech Leads">APPLY FOR ROLE ↗</button></div>
+<div class="glass member open-role"><div class="avatar">◎</div><div class="member-role">OPEN POSITION</div><h3>Logistics</h3><p>Coordinate workshops, meetups, and events.</p><button class="apply-btn" data-role="Logistics">APPLY FOR ROLE ↗</button></div>
+<div class="glass member open-role"><div class="avatar">✳</div><div class="member-role">OPEN POSITION</div><h3>Media Team</h3><p>Document the journey and tell the club's story.</p><button class="apply-btn" data-role="Media Team">APPLY FOR ROLE ↗</button></div>
+</div>
+<div style="text-align:center;margin-top:25px" class="reveal">
+<button class="btn btn-outline apply-btn" data-role="General Core Team">APPLY FOR CORE TEAM ↗</button>
+</div>
+</div>
+</section>
+
+<!-- CHALLENGE -->
+<section class="section" id="challenge">
+<div class="container">
+<div class="glass challenge reveal">
+<div>
+<div class="section-kicker">05 / HACK THE GATE</div>
+<h3>Can you decode<br><span class="cyan">the signal?</span></h3>
+<p>
+Every builder loves a puzzle. Decode the binary message,
+unlock the secret founding-member pass, and personalize your badge.
+</p>
+<div class="status" style="margin-top:22px"><span class="status-dot"></span> CHALLENGE AVAILABLE</div>
+</div>
+<div class="puzzle">
+<label class="field-label">DECODE THE ASCII BINARY</label>
+<div class="binary">01001000 01000001<br>01000011 01001011</div>
+<div class="input-row">
+<input id="puzzleAnswer" placeholder="Enter the decoded word..." autocomplete="off">
+<button class="btn" id="solveBtn">UNLOCK</button>
+</div>
+<div class="feedback" id="puzzleFeedback">HINT: Each 8-bit group represents one character.</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="container footer-row">
+<div><div class="footer-brand">OBOUR STEM HACK CLUB<span class="accent">.</span></div>
+<div class="footer-meta">BUILT BY STUDENTS · FOR BUILDERS · EGYPT</div></div>
+<div class="footer-meta">BUILD WITH CURIOSITY. SHIP WITH COURAGE.</div>
+</div>
+</footer>
+
+<!-- APPLICATION MODAL -->
+<div class="modal-overlay" id="applyModal">
+<div class="modal">
+<button class="close-modal" data-close>×</button>
+<div class="section-kicker">CORE TEAM APPLICATION</div>
+<h3>Make things happen.</h3>
+<p>This is a local demo application. It does not send or store your information. Connect an approved form or club endpoint before collecting real applications.</p>
+<form id="applicationForm">
+<div class="form-group"><label>YOUR NAME</label><input name="name" required maxlength="60" placeholder="Your name"></div>
+<div class="form-group"><label>EMAIL (OPTIONAL)</label><input name="email" type="email" placeholder="Your email"></div>
+<div class="form-group"><label>ROLE</label><select name="role" id="roleSelect"><option>Tech Leads</option><option>Logistics</option><option>Media Team</option><option>General Core Team</option></select></div>
+<div class="form-group"><label>WHY DO YOU WANT TO JOIN?</label><textarea name="why" required maxlength="400" placeholder="Tell us what you would like to contribute..."></textarea></div>
+<button class="btn" type="submit">PREPARE APPLICATION ↗</button>
+</form>
+<div class="feedback" id="applicationFeedback"></div>
+</div>
+</div>
+
+<!-- BADGE MODAL -->
+<div class="modal-overlay" id="badgeModal">
+<div class="modal">
+<button class="close-modal" data-close>×</button>
+<div class="section-kicker">ACCESS GRANTED · 001</div>
+<h3>Founding Member Pass</h3>
+<p>You cracked the code. Add a display name to create your personal badge.</p>
+<div class="form-group"><label>YOUR BADGE NAME</label><input id="badgeName" maxlength="28" placeholder="Your name"></div>
+<div class="pass" id="badgePass">
+<div class="seal">✦</div>
+<div class="section-kicker" style="color:var(--gold)">OBOUR STEM HACK CLUB</div>
+<h4>FOUNDING MEMBER</h4>
+<strong id="passName">MAKER</strong>
+<small>SEASON 01 · DEC 2026 — MAY 2027</small>
+</div>
+<button class="btn" id="generateBadge">GENERATE MY PASS</button>
+<button class="btn btn-outline" id="printBadge" style="display:none">PRINT / SAVE AS PDF</button>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// NAVIGATION
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+
+$('#menuBtn').onclick=()=>$('#navLinks').classList.toggle('open');
+$$('#navLinks a').forEach(a=>a.onclick=()=>$('#navLinks').classList.remove('open'));
+window.addEventListener('scroll',()=>$('#navbar').classList.toggle('scrolled',scrollY>30));
+
+// TYPING EFFECT
+const words=["THE FUTURE.","REAL PROJECTS.","WHAT'S NEXT."];
+let wordIndex=0,charIndex=0,deleting=false;
+function typing(){
+ const word=words[wordIndex];
+ $('#typed').textContent=word.slice(0,charIndex);
+ if(!deleting && charIndex<word.length){charIndex++;setTimeout(typing,85)}
+ else if(!deleting){deleting=true;setTimeout(typing,1200)}
+ else if(charIndex>0){charIndex--;setTimeout(typing,40)}
+ else{deleting=false;wordIndex=(wordIndex+1)%words.length;setTimeout(typing,300)}
+}
+typing();
+
+// PARTICLE CONSTELLATION
+(()=>{
+ const canvas=$('#canvas'),ctx=canvas.getContext('2d');
+ let w,h,points=[],mouse={x:-1000,y:-1000};
+ function resize(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  w=canvas.clientWidth;h=canvas.clientHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  points=Array.from({length:Math.min(100,Math.floor(w*h/8500))},()=>({
+   x:Math.random()*w,y:Math.random()*h,
+   vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,
+   r:Math.random()*1.5+.5
+  }));
+ }
+ function draw(){
+  ctx.clearRect(0,0,w,h);
+  points.forEach(p=>{
+   p.x+=p.vx;p.y+=p.vy;
+   if(p.x<0||p.x>w)p.vx*=-1;
+   if(p.y<0||p.y>h)p.vy*=-1;
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+   ctx.fillStyle='#00f5d4';ctx.globalAlpha=.55;ctx.fill();
+  });
+  for(let i=0;i<points.length;i++){
+   for(let j=i+1;j<points.length;j++){
+    const a=points[i],b=points[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<115){
+     ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+     ctx.strokeStyle='#00f5d4';ctx.globalAlpha=(1-d/115)*.15;ctx.stroke();
+    }
+   }
+  }
+  ctx.globalAlpha=1;requestAnimationFrame(draw);
+ }
+ canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  mouse={x:e.clientX-r.left,y:e.clientY-r.top};
+ });
+ resize();window.addEventListener('resize',resize);draw();
+})();
+
+// TERMINAL COMMANDS
+const responses={
+ 'whoami':`<span class="success">OBOUR STEM HACK CLUB</span><br><br>A student-powered maker community.<br><br>We learn by making. We build by experimenting.<br>We share our work and help others do the same.<br><br><span class="success">STATUS: READY TO BUILD.</span>`,
+ 'perks --grants':`<span class="success">OPPORTUNITY SCANNER</span><br><br>Potential program pathways may include:<br><br>→ Hardware and PCB support<br>→ Stickers and maker rewards<br>→ Project showcases<br>→ Global community events<br>→ Fellowship opportunities<br><br><span class="danger">NOTICE:</span> Eligibility and availability depend on each official program.`,
+ 'ship --rewards':`<span class="success">SHIP PROTOCOL STARTED</span><br><br>01 / Choose an idea.<br>02 / Build a working version.<br>03 / Document the process.<br>04 / Share what you learned.<br>05 / Explore relevant programs.<br><br><span class="success">OUTPUT: A REAL PROJECT.</span>`,
+ 'join --obour':`<span class="success">WELCOME, BUILDER.</span><br><br>Bring a question, an idea, or a prototype.<br><br>Find the club team at Obour STEM and follow official club announcements for onboarding details.<br><br><span class="success">YOUR NEXT STEP: START BUILDING.</span>`
+};
+$$('.command').forEach(btn=>btn.addEventListener('click',()=>{
+ $$('.command').forEach(b=>b.classList.toggle('active',b===btn));
+ const cmd=btn.dataset.cmd;
+ const out=$('#terminalOutput');
+ out.innerHTML=`<span class="prompt">obour@hackclub:~$</span> ${cmd}<br><br>`;
+ const content=responses[cmd];
+ let i=0;
+ const timer=setInterval(()=>{
+  out.innerHTML=`<span class="prompt">obour@hackclub:~$</span> ${cmd}<br><br>`+content.slice(0,++i)+'<span class="cyan">▋</span>';
+  if(i>=content.length){
+   clearInterval(timer);
+   out.innerHTML=`<span class="prompt">obour@hackclub:~$</span> ${cmd}<br><br>${content}<br><br><span class="prompt">obour@hackclub:~$</span> <span class="cyan">_</span>`;
+  }
+ },9);
+}));
+
+// ROADMAP
+const roadmapDetails=[
+['DECEMBER 2026 — OFFICIAL LAUNCH','Open the doors, introduce the community, and kick off with a Boba Drops mini-hackathon. First commits, first collaborators, first shipped ideas.'],
+['JANUARY 2027 — HARDWARE & AI SPRINTS','Explore PCB design and fabrication through Fabricate, alongside AI-focused build sprints inspired by Haggle.'],
+['FEBRUARY 2027 — GLOBAL CONNECTIONS','Host an international unboxing day and prepare interested members for global fellowship opportunities such as Molten / Crossroads.'],
+['MARCH 2027 — SMART CAMPUS','Identify a campus problem and prototype an IoT or capstone technology concept. Test, document, and improve.'],
+['APRIL 2027 — OBOUR LOCAL HACKATHON','Bring teams together for a local hackathon focused on collaboration, creative problem-solving, and working demos.'],
+['MAY 2027 — GRAND DEMO DAY','Showcase the season’s projects, explain design decisions, and celebrate the people behind the builds.']
+];
+$$('.milestone').forEach(card=>card.addEventListener('click',()=>{
+ $$('.milestone').forEach(c=>c.classList.toggle('active',c===card));
+ const d=roadmapDetails[+card.dataset.index];
+ $('#milestoneDetail').querySelector('strong').textContent=d[0];
+ $('#milestoneDetail').querySelector('p').textContent=d[1];
+}));
+$$('.filter').forEach(f=>f.addEventListener('click',()=>{
+ $$('.filter').forEach(x=>x.classList.toggle('active',x===f));
+ $$('.milestone').forEach(c=>{
+  c.style.display=f.dataset.filter==='all'||c.dataset.type===f.dataset.filter?'block':'none';
+ });
+}));
+
+// PROJECT EXPLORER
+const projects={
+ website:{
+  title:'WEB CREATOR',
+  desc:'Build a personal space that showcases your skills, experiments, and projects.',
+  icon:'⌘',
+  rewards:['A published portfolio','Project documentation','Community feedback','Possible showcase opportunities']
+ },
+ pcb:{
+  title:'HARDWARE MAKER',
+  desc:'Transform an electronics concept into a designed and documented PCB.',
+  icon:'▦',
+  rewards:['Schematic and PCB design','Hardware prototype documentation','Fabrication learning pathway','Potential PCB support programs']
+ },
+ game:{
+  title:'GAME DEVELOPER',
+  desc:'Create a playable experience, test mechanics, and iterate on the design.',
+  icon:'◈',
+  rewards:['Playable game demo','Game development practice','Peer feedback','Possible game jam opportunities']
+ },
+ ai:{
+  title:'AI EXPERIMENTER',
+  desc:'Prototype a useful AI-powered tool and explain how it works.',
+  icon:'✳',
+  rewards:['Working AI prototype','Responsible AI documentation','Experiment and evaluation','Possible AI sprint opportunities']
+ }
+};
+let selectedProject='website';
+function updateExplorer(){
+ const p=projects[selectedProject],hours=+$('#hours').value;
+ $('#hoursDisplay').textContent=hours;
+ $('#projectTitle').textContent=p.title;
+ $('#projectDescription').textContent=p.desc;
+ let list=[...p.rewards];
+ if(hours>=8)list.push('Extended build documentation');
+ if(hours>=16)list.push('Potential maker reward programs');
+ if(hours>=30)list.push('Community showcase readiness');
+ if(hours>=45)list.push('Preparation for fellowship applications');
+ $('#rewardList').innerHTML=list.map((item,i)=>`
+ <div class="reward">
+  <div class="reward-icon">${i===0?p.icon:['✦','▦','↗','◎','★'][i%5]}</div>
+  <div><strong>${item}</strong><small>${i<p.rewards.length?'PROJECT OUTCOME':'POSSIBLE PATHWAY · CHECK ELIGIBILITY'}</small></div>
+ </div>`).join('');
+}
+$$('.project-option').forEach(btn=>btn.addEventListener('click',()=>{
+ $$('.project-option').forEach(b=>b.classList.toggle('active',b===btn));
+ selectedProject=btn.dataset.project;updateExplorer();
+}));
+$('#hours').addEventListener('input',updateExplorer);
+updateExplorer();
+
+// APPLICATION MODAL
+const applyModal=$('#applyModal');
+$$('.apply-btn').forEach(btn=>btn.addEventListener('click',()=>{
+ $('#roleSelect').value=btn.dataset.role;
+ $('#applicationFeedback').textContent='';
+ applyModal.classList.add('show');
+}));
+$('#applicationForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const data=Object.fromEntries(new FormData(e.target));
+ const draft=`OBOUR STEM HACK CLUB — CORE TEAM APPLICATION
+Name: ${data.name}
+Email: ${data.email||'Not provided'}
+Role: ${data.role}
+Motivation: ${data.why}`;
+ const blob=new Blob([draft],{type:'text/plain'});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;a.download='obour-hackclub-application.txt';a.click();
+ URL.revokeObjectURL(url);
+ $('#applicationFeedback').textContent='Your application draft has been prepared for you. It has not been submitted.';
+});
+
+// MODALS
+$$('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.modal-overlay').classList.remove('show')));
+$$('.modal-overlay').forEach(m=>m.addEventListener('click',e=>{
+ if(e.target===m)m.classList.remove('show');
+}));
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')$$('.modal-overlay').forEach(m=>m.classList.remove('show'));
+});
+
+// HACK THE GATE
+$('#solveBtn').addEventListener('click',()=>{
+ if($('#puzzleAnswer').value.trim().toUpperCase()==='HACK'){
+  $('#puzzleFeedback').textContent='ACCESS GRANTED. FOUNDING PASS UNLOCKED.';
+  $('#puzzleFeedback').style.color='var(--cyan)';
+  $('#badgeModal').classList.add('show');
+ }else{
+  $('#puzzleFeedback').textContent='ACCESS DENIED. Decode each 8-bit group.';
+  $('#puzzleFeedback').style.color='var(--red)';
+ }
+});
+$('#puzzleAnswer').addEventListener('keydown',e=>{
+ if(e.key==='Enter')$('#solveBtn').click();
+});
+$('#generateBadge').addEventListener('click',()=>{
+ const name=$('#badgeName').value.trim()||'MAKER';
+ $('#passName').textContent=name.toUpperCase().slice(0,28);
+ $('#badgePass').classList.add('show');
+ $('#printBadge').style.display='block';
+});
+$('#printBadge').addEventListener('click',()=>{
+ const name=$('#passName').textContent;
+ const w=window.open('','_blank');
+ if(!w){alert('Allow pop-ups to print your badge.');return}
+ const safeName=name.replace(/[&<>"']/g,'');
+ w.document.write(`<!DOCTYPE html><html><head><title>Founding Member Pass</title>
+ <style>
+ body{background:#080a10;color:white;font-family:Arial;display:grid;place-items:center;min-height:100vh}
+ .card{width:470px;padding:55px 25px;text-align:center;border:2px solid #e9c477;border-radius:25px;background:#171b25}
+ h2{color:#e9c477;font-size:25px;letter-spacing:2px}
+ .name{font-family:monospace;font-size:23px;margin:20px}
+ small{color:#c5b68e;letter-spacing:2px}
+ </style></head><body>
+ <div class="card"><div style="font-size:45px">✦</div>
+ <small>OBOUR STEM HACK CLUB</small><h2>FOUNDING MEMBER</h2>
+ <div class="name">${safeName}</div>
+ <small>SEASON 01 · DEC 2026 — MAY 2027</small></div>
+ <script>window.onload=()=>window.print();<\/script></body></html>`);
+ w.document.close();
+});
+
+// SCROLL REVEAL
+const observer=new IntersectionObserver(entries=>{
+ entries.forEach(entry=>{
+  if(entry.isIntersecting){
+   entry.target.classList.add('visible');
+   observer.unobserve(entry.target);
+  }
+ });
+},{threshold:.1});
+$$('.reveal').forEach(el=>observer.observe(el));
+</script>
+</body>
+</html>
